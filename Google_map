@@ -1,0 +1,52 @@
+from bs4 import BeautifulSoup
+import csv
+import re
+
+html_file_path = "DomElement1.html"
+output_csv = "business_data2.csv"
+
+with open(html_file_path, "r", encoding="utf-8") as f:
+    soup = BeautifulSoup(f.read(), "lxml")
+
+business_data = []
+
+entries = soup.find_all("div", role="article")
+print(f"Found {len(entries)} entries.")
+
+for entry in entries:
+    info = {"name": "", "address": "", "phone": "", "website": "", "rating": ""}
+
+    name_tag = entry.find("div", class_="qBF1Pd")
+    if name_tag:
+        info["name"] = name_tag.get_text(strip=True)
+
+    rating_tag = entry.find("span", {"role": "img", "aria-label": re.compile("stars", re.I)})
+    if rating_tag:
+        info["rating"] = rating_tag["aria-label"]
+
+    phone_tag = entry.find("span", class_="UsdlK")
+    if phone_tag:
+        info["phone"] = phone_tag.get_text(strip=True)
+
+    address = ""
+    for span in entry.find_all("span"):
+        text = span.get_text(strip=True)
+        
+        if text and "," in text and not re.match(r"\+?\d[\d\s-]{7,}\d", text):
+            address = text
+            break
+    info["address"] = address
+
+    
+    website_tag = entry.find("a", href=True, attrs={"data-value": "Website"})
+    if website_tag:
+        info["website"] = website_tag["href"]
+
+    business_data.append(info)
+
+with open(output_csv, "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(f, fieldnames=["name", "address", "phone", "website", "rating"])
+    writer.writeheader()
+    writer.writerows(business_data)
+
+print(f"Data saved to {output_csv}. Total entries: {len(business_data)}")

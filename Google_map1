@@ -1,0 +1,67 @@
+from bs4 import BeautifulSoup
+import csv
+import re
+
+html_file_path = "DomElement2.html"
+output_csv = "business_data3.csv"
+
+with open(html_file_path, "r", encoding="utf-8") as f:
+    soup = BeautifulSoup(f.read(), "lxml")
+
+business_data = []
+
+entries = soup.find_all("div", class_="m6QErb XiKgde")
+print(f"Found {len(entries)} entries.")
+
+for entry in entries:
+    info = {
+        "name": "", "address": "",    "phone": "",        "website": "",        "open_status": "",        "weekly_hours": ""
+    }
+
+
+    info["name"] = entry.get("aria-label", "").replace("Information for ", "")
+
+    addr = entry.select_one("button[data-item-id='address'] .Io6YTe")
+    if addr:
+        info["address"] = addr.get_text(strip=True)
+
+    phone_el = entry.select_one("button[data-item-id^='phone:tel'] .Io6YTe")
+
+    if phone_el:
+        info["phone"] = phone_el.get_text(strip=True)
+    else:
+        info["phone"] = ""
+
+    web = entry.select_one("a[data-item-id='authority']")
+    if web:
+        info["website"] = web["href"]
+
+   
+    status = entry.select_one(".o0Svhf span")
+    if status:
+        info["open_status"] = status.get_text(strip=True)
+
+    
+    week_rows = entry.select("table.eK4R0e tr")
+    weekly_data = []
+
+    for row in week_rows:
+        day = row.select_one("td:nth-child(1) div")
+        timing = row.select_one("td:nth-child(2) li")
+
+        if day and timing:
+            weekly_data.append(f"{day.get_text(strip=True)}: {timing.get_text(strip=True)}")
+
+    info["weekly_hours"] = " | ".join(weekly_data)
+
+    business_data.append(info)
+
+with open(output_csv, "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(
+        f,
+        fieldnames=["name", "address", "phone", "website", "open_status", "weekly_hours"]
+    )
+    writer.writeheader()
+    writer.writerows(business_data)
+
+print(f"Data saved to {output_csv}. Total entries: {len(business_data)}")
