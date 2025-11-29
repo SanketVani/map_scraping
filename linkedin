@@ -1,0 +1,53 @@
+from bs4 import BeautifulSoup
+import json
+import re
+
+html_file_path = "Test 2/Domelement2.html"
+
+with open(html_file_path, "r", encoding="utf-8") as f:
+    soup = BeautifulSoup(f.read(), "lxml")
+
+info = {
+    "name": "","about us": "","address": "","website": "","followers": "","company-size": "","industry": "","headqurter": "","type": "","founded": "","speciality": ""
+}
+
+name_tag = soup.find("h1", class_="top-card-layout__title")
+if name_tag:
+    info["name"] = name_tag.get_text(strip=True)
+
+addr = soup.find("div", {"id": "address-0"})
+if addr:
+    info["address"] = addr.get_text(strip=True)
+
+followers_tag = soup.find("h3", class_="top-card-layout__first-subline")
+if followers_tag:
+    text = followers_tag.get_text(" ", strip=True)
+    match = re.search(r"([\d,]+)\s*followers", text)
+    if match:
+        info["followers"] = match.group(1)
+
+about_us_tag = soup.find("p", {"data-test-id": "about-us__description"})
+if about_us_tag:
+    info["about us"] = about_us_tag.get_text(strip=True)
+
+website_tag = soup.find("a", {"data-tracking-control-name": "about_website"})
+if website_tag:
+    info["website"] = website_tag.get("href")
+
+def get_about_dd(test_id):
+    container = soup.find("div", {"data-test-id": test_id})
+    if container:
+        dd = container.find("dd")
+        if dd:
+            return dd.get_text(strip=True)
+    return ""
+
+info["industry"]      = get_about_dd("about-us__industry")
+info["company-size"]  = get_about_dd("about-us__size")
+info["headqurter"]    = get_about_dd("about-us__headquarters")
+info["type"]          = get_about_dd("about-us__organizationType")
+info["founded"]       = get_about_dd("about-us__foundedOn")
+info["speciality"]    = get_about_dd("about-us__specialties")
+
+json_output = json.dumps(info, indent=4, ensure_ascii=False)
+print(json_output)

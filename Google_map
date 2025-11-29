@@ -1,17 +1,16 @@
 from bs4 import BeautifulSoup
-import csv
+import json
 import re
 
 html_file_path = "DomElement1.html"
-output_csv = "business_data2.csv"
 
 with open(html_file_path, "r", encoding="utf-8") as f:
     soup = BeautifulSoup(f.read(), "lxml")
 
-business_data = []
-
 entries = soup.find_all("div", role="article")
 print(f"Found {len(entries)} entries.")
+
+results=[]
 
 for entry in entries:
     info = {"name": "", "address": "", "phone": "", "website": "", "rating": ""}
@@ -42,11 +41,7 @@ for entry in entries:
     if website_tag:
         info["website"] = website_tag["href"]
 
-    business_data.append(info)
+    results.append(info)
 
-with open(output_csv, "w", newline="", encoding="utf-8") as f:
-    writer = csv.DictWriter(f, fieldnames=["name", "address", "phone", "website", "rating"])
-    writer.writeheader()
-    writer.writerows(business_data)
-
-print(f"Data saved to {output_csv}. Total entries: {len(business_data)}")
+json_output = json.dumps(results, indent=4, ensure_ascii=False)
+print(json_output)

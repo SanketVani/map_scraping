@@ -1,23 +1,20 @@
 from bs4 import BeautifulSoup
-import csv
-import re
+import json
 
 html_file_path = "DomElement2.html"
-output_csv = "business_data3.csv"
 
 with open(html_file_path, "r", encoding="utf-8") as f:
     soup = BeautifulSoup(f.read(), "lxml")
 
-business_data = []
-
-entries = soup.find_all("div", class_="m6QErb XiKgde")
+entries = soup.find_all("div", role="main")
 print(f"Found {len(entries)} entries.")
+
+results = []
 
 for entry in entries:
     info = {
         "name": "", "address": "",    "phone": "",        "website": "",        "open_status": "",        "weekly_hours": ""
     }
-
 
     info["name"] = entry.get("aria-label", "").replace("Information for ", "")
 
@@ -36,12 +33,10 @@ for entry in entries:
     if web:
         info["website"] = web["href"]
 
-   
     status = entry.select_one(".o0Svhf span")
     if status:
         info["open_status"] = status.get_text(strip=True)
-
-    
+  
     week_rows = entry.select("table.eK4R0e tr")
     weekly_data = []
 
@@ -53,15 +48,8 @@ for entry in entries:
             weekly_data.append(f"{day.get_text(strip=True)}: {timing.get_text(strip=True)}")
 
     info["weekly_hours"] = " | ".join(weekly_data)
+ 
+    results.append(info)
 
-    business_data.append(info)
-
-with open(output_csv, "w", newline="", encoding="utf-8") as f:
-    writer = csv.DictWriter(
-        f,
-        fieldnames=["name", "address", "phone", "website", "open_status", "weekly_hours"]
-    )
-    writer.writeheader()
-    writer.writerows(business_data)
-
-print(f"Data saved to {output_csv}. Total entries: {len(business_data)}")
+json_output = json.dumps(results, indent=4, ensure_ascii=False)
+print(json_output)
